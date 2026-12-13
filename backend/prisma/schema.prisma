@@ -23,7 +23,7 @@ generator client {
 // PostgreSQL is our relational database.
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
+  // url      = env("DATABASE_URL")
 }
 
 // Roles control which application features a user can access.
