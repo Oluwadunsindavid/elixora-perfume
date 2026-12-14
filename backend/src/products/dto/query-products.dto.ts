@@ -33,10 +33,6 @@ export class QueryProductsDto {
   brand?: string;
 
   @IsOptional()
-  @IsBoolean()
-  @Type(() => Boolean)
-  //   featured?: boolean;
-  @IsOptional()
   @Transform(({ value }) =>
     value === 'true' ? true : value === 'false' ? false : value,
   )

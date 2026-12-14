@@ -37,7 +37,7 @@ export class ProductImageDto {
 export class PerfumeVariantDto {
   @IsInt()
   @Min(1)
-  @Matches(/^\d+$/)
+  // @Matches(/^\d+$/)
   volumeMl!: number;
 
   @IsString()

@@ -18,10 +18,17 @@ import { CreateProductDto } from './dto/create-product.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { CloudinaryService } from '../cloudinary/cloudinary.service';
+import type { UploadFile } from '../cloudinary/types/upload-file.type';
 
 @Controller('products')
 export class ProductsController {
-  constructor(private readonly productsService: ProductsService) {}
+  constructor(
+    private readonly productsService: ProductsService,
+    private readonly cloudinaryService: CloudinaryService,
+  ) {}
 
   // Public catalogue endpoint.
   @Get()
@@ -41,6 +48,23 @@ export class ProductsController {
   @Roles('ADMIN')
   create(@Body() dto: CreateProductDto) {
     return this.productsService.create(dto);
+  }
+
+  // We will add an administrator-protected endpoint without changing your existing product routes.
+  // Only administrators can upload product images.
+  @Post('images')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: {
+        fileSize: 5 * 1024 * 1024,
+        files: 1,
+      },
+    }),
+  )
+  uploadProductImage(@UploadedFile() file: UploadFile) {
+    return this.cloudinaryService.uploadImage(file);
   }
 
   @Patch(':id')
