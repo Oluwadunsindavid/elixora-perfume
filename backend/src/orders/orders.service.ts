@@ -108,10 +108,26 @@ export class OrdersService {
       );
     }
 
-    const amount =
+    // const amount =
+    //   normalizedState === 'lagos'
+    //     ? this.config.get<number>('DELIVERY_FEE_LAGOS', 150000)
+    //     : this.config.get<number>('DELIVERY_FEE_OTHER', 300000);
+
+    // if (!Number.isSafeInteger(amount) || amount < 0) {
+    //   throw new Error('Invalid delivery fee configuration.');
+    // }
+
+    // return amount;
+
+    // This prevents a configuration value such as "150000" from being mistaken for a number when validating delivery fees.
+    const configuredAmount =
       normalizedState === 'lagos'
-        ? this.config.get<number>('DELIVERY_FEE_LAGOS', 150000)
-        : this.config.get<number>('DELIVERY_FEE_OTHER', 300000);
+        ? this.config.get<string>('DELIVERY_FEE_LAGOS')
+        : this.config.get<string>('DELIVERY_FEE_OTHER');
+
+    const amount = Number(
+      configuredAmount ?? (normalizedState === 'lagos' ? 150000 : 300000),
+    );
 
     if (!Number.isSafeInteger(amount) || amount < 0) {
       throw new Error('Invalid delivery fee configuration.');

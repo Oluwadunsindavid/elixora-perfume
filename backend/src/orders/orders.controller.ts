@@ -25,6 +25,8 @@ import {
   CurrentUser,
   AuthenticatedUser,
 } from '../common/decorators/current-user.decorator';
+import { CsrfGuard } from '../common/guards/csrf.guard';
+import { Throttle } from '@nestjs/throttler';
 
 @Controller('orders')
 export class OrdersController {
@@ -32,6 +34,14 @@ export class OrdersController {
 
   // Guest checkout is supported.
   // Authenticated customers are linked to their account automatically.
+  @UseGuards(CsrfGuard)
+  // For order creation:
+  @Throttle({
+    default: {
+      limit: 5,
+      ttl: 60000,
+    },
+  })
   @Post()
   async create(@Body() dto: CreateOrderDto, @Req() request: Request) {
     const user = (request as any).user;
@@ -42,6 +52,13 @@ export class OrdersController {
   // Public tracking endpoint.
   // The throttler configured in AppModule limits repeated lookups.
   @Get('track')
+  // For order tracking:
+  @Throttle({
+    default: {
+      limit: 5,
+      ttl: 60000,
+    },
+  })
   track(
     @Query('reference') reference: string,
     @Query('identifier') identifier: string,
@@ -56,7 +73,7 @@ export class OrdersController {
   }
 
   // Administrative order listing.
-  @UseGuards(JwtAuthGuard, RolesGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard, CsrfGuard)
   @Roles('ADMIN')
   @Get('admin/all')
   findAll() {
@@ -64,7 +81,7 @@ export class OrdersController {
   }
 
   // Administrative order status management.
-  @UseGuards(JwtAuthGuard, RolesGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard, CsrfGuard)
   @Roles('ADMIN')
   @Patch('admin/:id/status')
   updateStatus(
@@ -74,3 +91,4 @@ export class OrdersController {
     return this.ordersService.updateStatus(id, status);
   }
 }
+// For production, configure a shared Redis-backed throttling storage provider. The default in-memory throttler does not coordinate limits across multiple NestJS instances. Also configure trusted proxy handling correctly so client IP identification cannot be spoofed.

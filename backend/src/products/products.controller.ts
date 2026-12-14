@@ -22,6 +22,7 @@ import { UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import type { UploadFile } from '../cloudinary/types/upload-file.type';
+import { CsrfGuard } from '../common/guards/csrf.guard';
 
 @Controller('products')
 export class ProductsController {
@@ -44,7 +45,7 @@ export class ProductsController {
 
   // Only administrators can create products.
   @Post()
-  @UseGuards(JwtAuthGuard, RolesGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard, CsrfGuard)
   @Roles('ADMIN')
   create(@Body() dto: CreateProductDto) {
     return this.productsService.create(dto);
@@ -53,7 +54,7 @@ export class ProductsController {
   // We will add an administrator-protected endpoint without changing your existing product routes.
   // Only administrators can upload product images.
   @Post('images')
-  @UseGuards(JwtAuthGuard, RolesGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard, CsrfGuard)
   @Roles('ADMIN')
   @UseInterceptors(
     FileInterceptor('file', {
@@ -68,7 +69,7 @@ export class ProductsController {
   }
 
   @Patch(':id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard, CsrfGuard)
   @Roles('ADMIN')
   update(
     @Param('id', ParseUUIDPipe) id: string,
@@ -78,7 +79,7 @@ export class ProductsController {
   }
 
   @Delete(':id')
-  @UseGuards(JwtAuthGuard, RolesGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard, CsrfGuard)
   @Roles('ADMIN')
   remove(@Param('id', ParseUUIDPipe) id: string) {
     return this.productsService.remove(id);

@@ -1,4 +1,3 @@
-
 import {
   Body,
   Controller,
@@ -18,6 +17,8 @@ import { LoginDto } from './dto/login.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AuthenticatedUser } from '../common/decorators/current-user.decorator';
+import { CsrfGuard } from '../common/guards/csrf.guard';
+import { Throttle } from '@nestjs/throttler';
 
 @Controller('auth')
 export class AuthController {
@@ -27,8 +28,7 @@ export class AuthController {
   ) {}
 
   private cookieOptions() {
-    const production =
-      this.config.get<string>('NODE_ENV') === 'production';
+    const production = this.config.get<string>('NODE_ENV') === 'production';
 
     const domain = this.config.get<string>('COOKIE_DOMAIN');
 
@@ -57,8 +57,7 @@ export class AuthController {
 
     const token = `${nonce}.${signature}`;
 
-    const production =
-      this.config.get<string>('NODE_ENV') === 'production';
+    const production = this.config.get<string>('NODE_ENV') === 'production';
 
     // This cookie must be readable by the frontend JavaScript
     // so it can copy the value into the CSRF request header.
@@ -82,6 +81,14 @@ export class AuthController {
     };
   }
 
+  @UseGuards(CsrfGuard)
+  // This allows at most five login attempts per minute per throttler tracking identity.
+  @Throttle({
+    default: {
+      limit: 5,
+      ttl: 60000,
+    },
+  })
   @Post('login')
   async login(
     @Body() dto: LoginDto,
@@ -90,14 +97,10 @@ export class AuthController {
     const result = await this.authService.login(dto);
 
     // Authentication tokens are never returned in JSON.
-    response.cookie(
-      'elixora_token',
-      result.token,
-      {
-        ...this.cookieOptions(),
-        maxAge: 24 * 60 * 60 * 1000,
-      },
-    );
+    response.cookie('elixora_token', result.token, {
+      ...this.cookieOptions(),
+      maxAge: 24 * 60 * 60 * 1000,
+    });
 
     this.issueCsrfToken(response);
 
@@ -109,12 +112,11 @@ export class AuthController {
 
   @UseGuards(JwtAuthGuard)
   @Get('me')
-  async me(
-    @CurrentUser() user: AuthenticatedUser,
-  ) {
+  async me(@CurrentUser() user: AuthenticatedUser) {
     return this.authService.getProfile(user.id);
   }
 
+  @UseGuards(CsrfGuard)
   @Post('logout')
   logout(@Res({ passthrough: true }) response: Response) {
     response.clearCookie('elixora_token', this.cookieOptions());
